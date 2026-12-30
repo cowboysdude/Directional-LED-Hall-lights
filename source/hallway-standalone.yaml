@@ -1,0 +1,253 @@
+# =====================================================================
+#  Follow Me Lights - STANDALONE (no Home Assistant, no internet)
+#  Board:  Hallway Follow-Me v1.0  (ESP32-DevKitC + LD2450 + 74AHCT125)
+#  Strip:  WS2815 12V, 60 LEDs/m, up to 300 LEDs, on J2 (data IO4)
+#  Radar:  LD2450 on J3 (IO16/IO17)
+#  Light:  VEML7700 on 3V3, GND, IO21 (SDA), IO22 (SCL)
+#
+#  Everything is set from a phone: join the Wi-Fi "Follow Me Lights"
+#  (password followme123), then open http://192.168.4.1
+#  Forgot the password? Hold the ESP32's BOOT button for 5 seconds.
+# =====================================================================
+esphome:
+  name: follow-me-lights
+  friendly_name: Follow Me Lights
+  includes:
+    - followme.h
+  on_boot:
+    - priority: 300          # before Wi-Fi starts
+      then:
+        - lambda: |-
+            wifi::WiFiAP ap;
+            ap.set_ssid("Follow Me Lights");
+            ap.set_password(id(wifi_pw).state.size() >= 8 ? id(wifi_pw).state.c_str() : "followme123");
+            wifi::global_wifi_component->set_ap(ap);
+    - priority: -100
+      then:
+        - light.turn_on: { id: strip, brightness: 100%, red: 100%, green: 100%, blue: 100%, effect: Follow Me }
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+wifi:
+  reboot_timeout: 0s         # never restart looking for a network
+  ap:
+    ssid: "Follow Me Lights"
+    password: "followme123"
+
+preferences:
+  flash_write_interval: 3s   # settings are saved 3 seconds after a change
+
+web_server:
+  version: 2
+  log: false
+  js_url: ""
+  css_url: ""
+  js_include: setup-page.js
+
+ota:
+  - platform: web_server     # new programs can be loaded from the setup page
+
+globals:
+  - { id: is_dark, type: bool, initial_value: "true" }
+  - { id: dark_count, type: int, initial_value: "0" }
+  - { id: bright_count, type: int, initial_value: "0" }
+  - { id: last_lit, type: uint32_t, initial_value: "0" }
+  - { id: test_until, type: uint32_t, initial_value: "0" }
+  - { id: learn_msg, type: std::string, initial_value: '"none"' }
+
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+
+uart:
+  id: radar_uart
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+  baud_rate: 256000
+
+ld2450:
+  id: radar
+  uart_id: radar_uart
+
+sensor:
+  - platform: ld2450
+    ld2450_id: radar
+    target_1:
+      x: { id: t1_x, internal: true, filters: [] }
+      y: { id: t1_y, internal: true, filters: [] }
+    target_2:
+      x: { id: t2_x, internal: true, filters: [] }
+      y: { id: t2_y, internal: true, filters: [] }
+    target_3:
+      x: { id: t3_x, internal: true, filters: [] }
+      y: { id: t3_y, internal: true, filters: [] }
+  - platform: veml7700
+    address: 0x10
+    update_interval: 2s
+    ambient_light:
+      id: lux
+      name: Light
+      internal: true
+      on_value:
+        then:
+          - lambda: |-
+              // Only trust the reading while our own lights are off.
+              if (std::isnan(x) || millis() - id(last_lit) < 4000) return;
+              float limit = id(dark_level).state;
+              if (x <= limit) { id(dark_count)++; id(bright_count) = 0; }
+              else if (x > limit * 1.25f + 1.0f) { id(bright_count)++; id(dark_count) = 0; }
+              if (id(dark_count) >= 3) id(is_dark) = true;
+              if (id(bright_count) >= 3) id(is_dark) = false;
+
+number:
+  - { platform: template, id: brightness, name: Brightness, min_value: 5, max_value: 100, step: 1, initial_value: 75, restore_value: true, optimistic: true }
+  - { platform: template, id: color, name: Color, min_value: 0, max_value: 16777215, step: 1, initial_value: 16777215, restore_value: true, optimistic: true }
+  - { platform: template, id: dark_level, name: DarkLevel, min_value: 1, max_value: 1000, step: 1, initial_value: 20, restore_value: true, optimistic: true }
+  - { platform: template, id: leds, name: Leds, min_value: 10, max_value: 300, step: 1, initial_value: 300, restore_value: true, optimistic: true }
+  - { platform: template, id: hall_in, name: HallLength, min_value: 48, max_value: 240, step: 1, initial_value: 192, restore_value: true, optimistic: true }
+  - { platform: template, id: width_in, name: HallWidth, min_value: 24, max_value: 96, step: 1, initial_value: 36, restore_value: true, optimistic: true }
+  - { platform: template, id: notice_in, name: Notice, min_value: 0, max_value: 120, step: 1, initial_value: 100, restore_value: true, optimistic: true }
+  - { platform: template, id: lead_in, name: Lead, min_value: 0, max_value: 96, step: 1, initial_value: 53, restore_value: true, optimistic: true }
+  - { platform: template, id: glow_in, name: Glow, min_value: 4, max_value: 60, step: 1, initial_value: 16, restore_value: true, optimistic: true }
+  - { platform: template, id: hold_s, name: Hold, min_value: 0.5, max_value: 30, step: 0.1, initial_value: 1.2, restore_value: true, optimistic: true }
+  - { platform: template, id: centre_mm, name: Centre, internal: true, min_value: -1500, max_value: 1500, step: 1, initial_value: 0, restore_value: true, optimistic: true }
+  - { platform: template, id: skew_k, name: Skew, internal: true, min_value: -1, max_value: 1, step: 0.001, initial_value: 0, restore_value: true, optimistic: true }
+
+switch:
+  - { platform: template, id: any_time, name: AnyTime, optimistic: true, restore_mode: RESTORE_DEFAULT_OFF }
+  - { platform: template, id: learned, name: Learned, optimistic: true, restore_mode: RESTORE_DEFAULT_OFF }
+  - { platform: template, id: power, name: Power, optimistic: true, restore_mode: RESTORE_DEFAULT_ON }
+
+text:
+  - platform: template
+    id: wifi_pw
+    name: WifiPassword
+    mode: password
+    min_length: 8
+    max_length: 32
+    initial_value: "followme123"
+    restore_value: true
+    optimistic: true
+
+button:
+  - { platform: restart, id: restart_box, name: Restart }
+  - { platform: factory_reset, id: reset_all, name: ResetAll }
+  - platform: template
+    name: TestStrip
+    on_press:
+      - lambda: "id(test_until) = millis() + 20000;"
+  - platform: template
+    name: Learn
+    on_press:
+      - lambda: |-
+          fm_learner.start(millis());
+          id(learn_msg) = "walk";
+
+binary_sensor:
+  - platform: gpio
+    id: boot_button
+    internal: true
+    pin: { number: GPIO0, inverted: true, mode: { input: true, pullup: true }, ignore_strapping_warning: true }
+    on_press:
+      - delay: 5s
+      - if:
+          condition:
+            binary_sensor.is_on: boot_button
+          then:
+            - button.press: reset_all
+
+text_sensor:
+  - platform: template
+    id: live
+    name: Live
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          if (!fm_learner.on) return;
+          float xs[3] = {id(t1_x).state, id(t2_x).state, id(t3_x).state};
+          float ys[3] = {id(t1_y).state, id(t2_y).state, id(t3_y).state};
+          fm_learner.add(xs, ys, id(hall_in).state * 25.4f + 150);
+          if (millis() - fm_learner.start_ms < 40000) return;
+          float c, b;
+          if (fm_learner.finish(c, b)) {
+            id(centre_mm).publish_state(c); id(skew_k).publish_state(b);
+            auto c1 = id(centre_mm).make_call(); c1.set_value(roundf(c)); c1.perform();
+            auto c2 = id(skew_k).make_call(); c2.set_value(roundf(b * 1000) / 1000); c2.perform();
+            id(learned).turn_on();
+            id(learn_msg) = "ok";
+          } else {
+            id(learn_msg) = "fail";
+          }
+  - interval: 250ms
+    then:
+      - lambda: |-
+          // One short line for the setup page:
+          // light level | dark? | learn status | seconds left | left side a,b | right side a,b | people
+          int left = fm_learner.on ? (40000 - (int) (millis() - fm_learner.start_ms)) / 1000 : 0;
+          char s[250];
+          int k = snprintf(s, sizeof(s), "%.1f|%d|%s|%d|%.0f,%.3f|%.0f,%.3f|", id(lux).state,
+                           id(is_dark) ? 1 : 0, id(learn_msg).c_str(), left, fm_set.lo0, fm_set.lo1, fm_set.hi0, fm_set.hi1);
+          sensor::Sensor *xs[3] = {id(t1_x), id(t2_x), id(t3_x)};
+          sensor::Sensor *ys[3] = {id(t1_y), id(t2_y), id(t3_y)};
+          for (int t = 0; t < 3; t++)
+            if (!std::isnan(xs[t]->state) && !std::isnan(ys[t]->state) && fabsf(ys[t]->state) > 100)
+              k += snprintf(s + k, sizeof(s) - k, "%.0f,%.0f;", xs[t]->state, fabsf(ys[t]->state));
+          if (id(live).state != s) id(live).publish_state(s);
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: strip
+    internal: true
+    pin: GPIO4
+    num_leds: 300
+    chipset: WS2812          # WS2815 uses the same signal timing
+    channel_colors: RGB          # BTF-LIGHTING WS2815; if red and green look swapped, use GRB
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    effects:
+      - addressable_lambda:
+          name: Follow Me
+          update_interval: 16ms
+          lambda: |-
+            const uint32_t now = millis();
+            const int n = std::min((int) id(leds).state, (int) it.size());
+            if ((int32_t) (id(test_until) - now) > 0) {     // strip test: green first, red last, dim blue between
+              for (int i = 0; i < it.size(); i++)
+                it[i] = i >= n ? Color::BLACK : i == 0 ? Color(0, 255, 0) : i == n - 1 ? Color(255, 0, 0) : Color(0, 0, 90);
+              id(last_lit) = now;
+              return;
+            }
+            fm_set.leds = n;
+            fm_set.hall_mm = id(hall_in).state * 25.4f + 75;
+            fm_set.notice_mm = fm_set.hall_mm + id(notice_in).state * 25.4f;
+            fm_set.lead_mm = id(lead_in).state * 25.4f;
+            fm_set.glow_leds = id(glow_in).state * 25.4f / followme::MM_PER_LED;
+            fm_set.hold_ms = id(hold_s).state * 1000;
+            followme::set_sides(fm_set, id(learned).state, id(centre_mm).state, id(skew_k).state, id(width_in).state * 25.4f);
+            float xs[3] = {id(t1_x).state, id(t2_x).state, id(t3_x).state};
+            float ys[3] = {id(t1_y).state, id(t2_y).state, id(t3_y).state};
+            // No light sensor found = work all the time.
+            const bool ok = id(power).state && (id(any_time).state || id(is_dark) || std::isnan(id(lux).state));
+            if (fm_walker.update(fm_set, xs, ys, ok, now)) id(last_lit) = now;
+            const uint32_t c = (uint32_t) id(color).state;
+            const float b = 0.2f + 0.8f * id(brightness).state / 100.0f;   // so the lowest setting still shows
+            const float r = ((c >> 16) & 255) * b, g = ((c >> 8) & 255) * b, bl = (c & 255) * b;
+            // Power limit: never ask for more than about 110 lights' worth of full white (about 3 amps),
+            // so a big glow with several people dims a little instead of blowing the 5 amp fuse.
+            float load = 0;
+            for (int i = 0; i < n; i++) load += fm_walker.buf[i];
+            load *= (r + g + bl) / 765.0f;
+            const float cap = load > 110.0f ? 110.0f / load : 1.0f;
+            for (int i = 0; i < it.size(); i++) {
+              const float v = i < n ? fm_walker.buf[i] * cap : 0.0f;
+              it[i] = Color((uint8_t) (r * v), (uint8_t) (g * v), (uint8_t) (bl * v));
+            }
