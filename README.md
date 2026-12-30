@@ -52,7 +52,6 @@ Walk down a dark hall and a soft pool of light follows you along the baseboard. 
 | [videos](videos) | [Tour of the case](videos/1-tour-of-the-case.mp4), [putting it together](videos/2-put-it-together.mp4), [the setup page](videos/3-using-the-setup-page.mp4), [how it works](videos/4-lights-following-you.mp4) |
 | [pictures](pictures) | Every picture in this guide |
 | [source](source) | ESPHome program, setup page, and the editable case (STEP) |
-| [old-2021-arduino-version](old-2021-arduino-version) | The original hall lights from this repo: Arduino Nano and two PIR sensors |
 
 You need a soldering iron, a multimeter, a 3D printer, and a computer with Chrome or Edge.
 
