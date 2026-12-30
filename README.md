@@ -65,6 +65,7 @@ Prices are what the listings showed in late December 2026. Check price and stock
 
 | Part | Qty | Where | Price seen |
 | --- | --- | --- | --- |
+| **Follow Me Lights circuit board.** See [Order the circuit board](#order-the-circuit-board) | 1 | [PCBWay](https://www.pcbway.com/orderonline.aspx), 5 boards minimum | see page |
 | ESP32-DevKitC-32E (38 pins, two rows 1 in apart) | 1 | [Mouser](https://www.mouser.com/en/ProductDetail/Espressif-Systems/ESP32-DevKitC-32E?qs=GedFDFLaBXFpgD0kAZWDrQ%3D%3D) | about $10 |
 | HLK-LD2450 radar. Pick **With Cable** | 1 | [eBay](https://www.ebay.com/itm/277693248114) | $10.28 |
 | Light sensor, Adafruit 4162 (VEML7700). Get the 1 in long board with a plug on each end | 1 | [Adafruit](https://www.adafruit.com/product/4162) | $4.95 |
@@ -126,9 +127,21 @@ All of these come from Mouser, so it's one order. Where there's no link, type th
 - White PLA and black PLA for the case, and a little clear PETG for the light sensor's dot
 - A micro-USB **data** cable. Charge-only cables won't work
 
+### Tools
+
+- 3D printer. A one-color printer works too, see [Print the case](#print-the-case)
+- Soldering iron and solder
+- Multimeter
+- Drill, screwdrivers, tape measure and a level
+- Wire cutters and strippers
+- Hacksaw, to cut the track
+- Super glue, only if the clear dot or a bar is loose
+- A paper printer, for the screw hole template
+- A computer with Chrome or Edge
+
 ## Order the circuit board
 
-Upload [hallway-follow-me-gerbers.zip](circuit-board/hallway-follow-me-gerbers.zip) to [PCBWay's](https://www.pcbway.com) instant quote page. The smallest order is 5 boards. The same files are unzipped in [circuit-board/gerbers](circuit-board/gerbers).
+Upload [hallway-follow-me-gerbers.zip](circuit-board/hallway-follow-me-gerbers.zip) to [PCBWay's quote page](https://www.pcbway.com/orderonline.aspx). The smallest order is 5 boards, and one build uses one. The same files are unzipped in [circuit-board/gerbers](circuit-board/gerbers).
 
 | Setting | Choose |
 | --- | --- |
