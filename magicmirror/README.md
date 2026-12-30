@@ -6,7 +6,7 @@ See your hall live on your [MagicMirror](https://magicmirror.builders). A dot mo
 | --- | --- |
 | ![Hall lights on the mirror](pictures/on-the-mirror.png) | ![More settings](pictures/more-settings.png) |
 
-> **This is brand new.** The mirror part was tested on a real MagicMirror program with a pretend set of lights. The lights programs build, but they haven't been run on a real board yet. If something doesn't work, please [tell me here](https://github.com/cowboysdude/Directional-LED-Hall-lights/issues).
+> **This is brand new.** It runs on my own mirror and hall lights with Home Assistant, using my own tuned copy of the program. The version without Home Assistant builds, but it hasn't been run on a real board yet. If something doesn't work, please [tell me here](https://github.com/cowboysdude/Directional-LED-Hall-lights/issues).
 
 ## Before you start
 

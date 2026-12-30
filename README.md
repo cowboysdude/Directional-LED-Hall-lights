@@ -387,4 +387,4 @@ See your hall live on your [MagicMirror](https://magicmirror.builders), and turn
 
 ![Hall lights on the mirror](magicmirror/pictures/on-the-mirror.png)
 
-Everything you need is in the [magicmirror folder](magicmirror), with instructions for every tap and click. It's brand new. The lights programs for it build, but haven't been run on a real board yet.
+Everything you need is in the [magicmirror folder](magicmirror), with instructions for every tap and click. It's brand new. It runs on the author's own mirror and hall lights with Home Assistant. The version without Home Assistant builds, but hasn't been run on a real board yet.
