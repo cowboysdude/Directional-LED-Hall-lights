@@ -1,0 +1,33 @@
+# =====================================================================
+#  Follow Me Lights - STANDALONE + MagicMirror (no Home Assistant)
+#
+#  The same program as hallway-standalone.yaml, plus one thing: it can join
+#  your home Wi-Fi so a MagicMirror can see and control the lights.
+#  Until you give it your home Wi-Fi on the setup page, it works just like
+#  the regular standalone version.
+#  If your home Wi-Fi goes away, its own "Follow Me Lights" Wi-Fi comes back.
+# =====================================================================
+packages:
+  base: !include hallway-standalone.yaml
+
+text:
+  - { platform: template, id: home_name, name: HomeName, mode: text, min_length: 0, max_length: 32, initial_value: "", optimistic: true }
+  - { platform: template, id: home_pass, name: HomePass, mode: password, min_length: 0, max_length: 64, initial_value: "", optimistic: true }
+
+button:
+  - platform: template
+    name: JoinHome
+    on_press:
+      - if:
+          condition:
+            lambda: "return !id(home_name).state.empty();"
+          then:
+            - delay: 1s          # let the phone get its answer first
+            - lambda: "wifi::global_wifi_component->save_wifi_sta(id(home_name).state.c_str(), id(home_pass).state.c_str());"
+            - delay: 1s
+            - button.press: restart_box
+
+text_sensor:
+  - platform: wifi_info
+    ssid: { name: HomeSSID }
+    ip_address: { name: HomeIP }

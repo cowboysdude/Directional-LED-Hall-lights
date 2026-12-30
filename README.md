@@ -2,7 +2,7 @@
 
 Walk down a dark hall and a soft pool of light follows you along the baseboard. A radar sensor on the end wall sees where you are, from either direction, and lights only the part of the LED strip near you.
 
-**It works by itself. No Home Assistant, no internet, no app.** You set it up once from your phone. Use Home Assistant? [There's a version for that too.](#home-assistant-version)
+**It works by itself. No Home Assistant, no internet, no app.** You set it up once from your phone. Use Home Assistant? [There's a version for that too.](#home-assistant-version) Have a MagicMirror? [See and control the lights on it.](#magicmirror)
 
 ![Lights following a person down the hall](pictures/lights-following-you.gif)
 
@@ -40,6 +40,7 @@ Walk down a dark hall and a soft pool of light follows you along the baseboard. 
 14. [Limits and known issues](#limits-and-known-issues)
 15. [If something isn't right](#if-something-isnt-right)
 16. [Home Assistant version](#home-assistant-version)
+17. [MagicMirror](#magicmirror)
 
 ## What's in this repo
 
@@ -53,6 +54,7 @@ Walk down a dark hall and a soft pool of light follows you along the baseboard. 
 | [videos](videos) | [Tour of the case](videos/1-tour-of-the-case.mp4), [putting it together](videos/2-put-it-together.mp4), [the setup page](videos/3-using-the-setup-page.mp4), [how it works](videos/4-lights-following-you.mp4) |
 | [pictures](pictures) | Every picture in this guide |
 | [home-assistant](home-assistant) | The Home Assistant version of the program, and an only-when-dark automation |
+| [magicmirror](magicmirror) | The MMM-FollowMe module for MagicMirror, the programs that go with it, and step-by-step instructions |
 | [source](source) | ESPHome program, setup page, and the editable case (STEP) |
 
 You need a soldering iron, a multimeter, a 3D printer, and a computer with Chrome or Edge.
@@ -378,3 +380,11 @@ Same board, radar, strip and case, with a different program. You control it from
 **Washer or dryer behind the wall?** The radar can see them spinning. Put your washer's power sensor or dryer's vibration sensor in the program, and it ignores the machine while it runs.
 
 **Keep the effect set to Follow Me.** With no effect picked, the whole strip lights at once and can pull more than the 5 amp fuse allows.
+
+## MagicMirror
+
+See your hall live on your [MagicMirror](https://magicmirror.builders), and turn the lights on and off, change the color and more. It can also wake the mirror when somebody walks in. It works with or without Home Assistant.
+
+![Hall lights on the mirror](magicmirror/pictures/on-the-mirror.png)
+
+Everything you need is in the [magicmirror folder](magicmirror), with instructions for every tap and click. It's brand new. The lights programs for it build, but haven't been run on a real board yet.

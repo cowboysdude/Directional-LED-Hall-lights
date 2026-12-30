@@ -57,6 +57,11 @@ B.innerHTML = `<main><header><svg viewBox="0 0 36 36" aria-hidden=true><rect wid
 <label for=pick>Color</label><div class=sw id=sws></div></section>
 <section><details><summary>Fine tuning</summary>${slide('Lead', 'Walking in: how far ahead of you', 0, 96, 1, ftin)}${slide('Notice', 'Walking in: notice you this far before the area', 0, 120, 1, ftin)}
 ${slide('Glow', 'How far the glow reaches each side', 4, 60, 1, ftin)}${slide('Hold', 'Stay on after it loses you', 0.5, 30, 0.1, v => (+v).toFixed(1) + ' sec')}</details></section>
+<section id=home hidden><details><summary>MagicMirror: join your home Wi-Fi</summary>
+<p id=hs role=status>Not joined yet. Only needed if you want to see the lights on a MagicMirror.</p>
+<label for=hn>Home Wi-Fi name</label><input type=text id=hn maxlength=32 autocomplete=off autocapitalize=off autocorrect=off spellcheck=false>
+<label for=hp>Home Wi-Fi password</label><input type=text id=hp maxlength=64 autocomplete=off autocapitalize=off autocorrect=off spellcheck=false>
+<p>Type both exactly, big and little letters too. It has to be a 2.4 GHz network.</p><button id=hb>Join</button></details></section>
 <section><details><summary>Wi-Fi password, updates and reset</summary>
 <label for=pw>New Wi-Fi password (8 to 32 characters)</label><input type=text id=pw maxlength=32 autocomplete=off autocapitalize=off><p>The box restarts. Then join Follow Me Lights again with the new password.</p><button class=q id=pwb>Change password</button>
 <label for=fw>Load a new program (.ota.bin file)</label><input type=file id=fw accept=.bin><p id=fwm></p><button class=q id=fwb>Load it</button>
@@ -94,6 +99,10 @@ B.querySelectorAll('[data-c]').forEach(e => e.onclick = () => send('Color', pars
 $('pick').onchange = e => send('Color', parseInt(e.target.value.slice(1), 16));
 $('pwb').onclick = async () => { const v = $('pw').value; if (!/^[\x20-\x7e]{8,32}$/.test(v)) return box('Use 8 to 32 plain letters, numbers or symbols.'); if (!await box('Change the password to: ' + v, 'Change it')) return;
   await post('text', 'WifiPassword', 'set', { value: v }); setTimeout(() => post('button', 'Restart', 'press').catch(() => {}), 5000); box('Saved. The box restarts in 5 seconds. Then join Follow Me Lights with the new password.'); };
+$('hb').onclick = async () => { const n = $('hn').value, p = $('hp').value; if (!n.trim()) return box('Type your home Wi-Fi name first.'); if (p && p.length < 8) return box('A Wi-Fi password has at least 8 characters.');
+  if (!await box('Join this Wi-Fi: ' + n, 'Join')) return;
+  try { await post('text', 'HomeName', 'set', { value: n }); await post('text', 'HomePass', 'set', { value: p }); await post('button', 'JoinHome', 'press'); $('hp').value = '';
+    box('The box is restarting. Put your phone back on your home Wi-Fi, wait one minute, then open http://follow-me-lights.local'); } catch (e) { box('That didn\u2019t get through. Check that your phone is on the Follow Me Lights Wi-Fi and try again.'); } };
 $('reset').onclick = async () => { if (await box('Put every setting back the way it came?', 'Reset')) post('button', 'ResetAll', 'press').catch(() => {}); };
 $('fwb').onclick = async () => { const f = $('fw').files[0]; if (!f) return; const d = new FormData(); d.append('update', f); $('fwm').textContent = 'Loading. Don\u2019t unplug the box.';
   try { const t = await (await fetch('/update', { method: 'POST', body: d })).text(); $('fwm').textContent = /success/i.test(t) ? 'Done. The box is restarting.' : 'That didn\u2019t load. The old program is still in there.'; } catch (e) { $('fwm').textContent = 'Lost contact. Wait 30 seconds and open this page again.'; } };
@@ -146,7 +155,8 @@ const ev = new EventSource('/events');
 ev.addEventListener('ping', () => last = Date.now());
 ev.addEventListener('state', e => {
   last = Date.now(); const d = JSON.parse(e.data), [dom, k] = d.id.split('/');
-  if (dom === 'text_sensor') { if (k === 'Live') live(d.value || d.state); return; }
+  if (dom === 'text' && k === 'HomeName') $('home').hidden = false;
+  if (dom === 'text_sensor') { const v = d.value || d.state; if (k === 'Live') live(v); else if (k === 'HomeSSID' || k === 'HomeIP') { S[k] = v; if (S.HomeSSID && S.HomeIP) $('hs').innerHTML = 'Joined. Address for your MagicMirror: <b></b>', $('hs').lastChild.textContent = S.HomeIP; } return; }
   if (dom === 'number') { if (hold[k] > Date.now()) return; S[k] = +d.value; paint(k); }
   if (dom === 'switch') { S[k] = d.value === true || d.state === 'ON'; paint(k); live(lastLive); }
 });

@@ -1,0 +1,8 @@
+{
+  "name": "mmm-followme",
+  "version": "1.0.0",
+  "description": "See and control Follow Me Lights from a MagicMirror",
+  "main": "MMM-FollowMe.js",
+  "author": "cowboysdude",
+  "scripts": { "test": "node --test" }
+}
