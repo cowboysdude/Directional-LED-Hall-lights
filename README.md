@@ -2,7 +2,7 @@
 
 Walk down a dark hall and a soft pool of light follows you along the baseboard. A radar sensor on the end wall sees where you are, from either direction, and lights only the part of the LED strip near you.
 
-**It works by itself. No Home Assistant, no internet, no app.** You set it up once from your phone.
+**It works by itself. No Home Assistant, no internet, no app.** You set it up once from your phone. Use Home Assistant? [There's a version for that too.](#home-assistant-version)
 
 ![Lights following a person down the hall](pictures/lights-following-you.gif)
 
@@ -39,6 +39,7 @@ Walk down a dark hall and a soft pool of light follows you along the baseboard. 
 13. [Get it working right](#get-it-working-right)
 14. [Limits and known issues](#limits-and-known-issues)
 15. [If something isn't right](#if-something-isnt-right)
+16. [Home Assistant version](#home-assistant-version)
 
 ## What's in this repo
 
@@ -51,6 +52,7 @@ Walk down a dark hall and a soft pool of light follows you along the baseboard. 
 | [program](program) | `.factory.bin` for the first load, `.ota.bin` for later updates |
 | [videos](videos) | [Tour of the case](videos/1-tour-of-the-case.mp4), [putting it together](videos/2-put-it-together.mp4), [the setup page](videos/3-using-the-setup-page.mp4), [how it works](videos/4-lights-following-you.mp4) |
 | [pictures](pictures) | Every picture in this guide |
+| [home-assistant](home-assistant) | The Home Assistant version of the program, and an only-when-dark automation |
 | [source](source) | ESPHome program, setup page, and the editable case (STEP) |
 
 You need a soldering iron, a multimeter, a 3D printer, and a computer with Chrome or Edge.
@@ -339,3 +341,23 @@ The case starts with these: how far ahead 4 ft 5 in, notice you 8 ft 4 in before
 | Forgot the password | Take the cover off and hold BOOT on the ESP32 for 5 seconds. Every setting goes back to the start |
 
 To load a newer program later, use **Load it** at the bottom of the setup page with the `.ota.bin` file. Your settings stay.
+
+## Home Assistant version
+
+Same board, radar, strip and case, with a different program. You control it from Home Assistant: on and off, color, brightness, who's in the hall, and your own automations. There's no phone setup page.
+
+> This is the program that runs in the author's own hall, with the private and house-specific parts taken out. The cleaned-up copy builds, but this exact copy hasn't been run on a board. Expect to tune the numbers for your hall.
+
+1. Build the board and case the same way as above. Leave out the light sensor, because this program doesn't use it. Still push in the clear dot to fill the hole.
+2. In ESPHome, make sure your secrets have `wifi_ssid` and `wifi_password`.
+3. Create a new device and replace its program with [follow-me-lights-ha.yaml](home-assistant/follow-me-lights-ha.yaml). If ESPHome made an encryption key for the device, keep it under `api:`.
+4. Change the numbers in **Set these for your hall** at the top: how many lights, and how long and wide the hall is.
+5. Load it onto the ESP32 by USB with the ESP32 **out of the board**. After that, updates go over Wi-Fi.
+6. Home Assistant finds it by itself. Add it when it shows up.
+7. Want it only at night? Use [only-when-dark-automation.yaml](home-assistant/only-when-dark-automation.yaml) with your own light sensor.
+
+**Tuning:** turn on the **Setup Radar** sensor, which is off until you enable it. It shows where the radar sees people, as sideways and distance in millimeters. Stand at the far end and on each side of the hall, and use those numbers.
+
+**Washer or dryer behind the wall?** The radar can see them spinning. Put your washer's power sensor or dryer's vibration sensor in the program, and it ignores the machine while it runs.
+
+**Keep the effect set to Follow Me.** With no effect picked, the whole strip lights at once and can pull more than the 5 amp fuse allows.

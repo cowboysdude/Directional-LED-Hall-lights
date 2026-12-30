@@ -1,0 +1,38 @@
+# Optional: the lights only work when it's dark.
+# In Home Assistant: Settings > Automations > Create automation > Edit in YAML,
+# then paste this in. Change the two entity names to yours, and 150 to the
+# light level that suits your hall.
+alias: Follow Me Lights - only when dark
+mode: queued
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.my_light_sensor
+    below: 150
+  - trigger: numeric_state
+    entity_id: sensor.my_light_sensor
+    above: 150
+  # The board always starts with the lights on, so check again when it comes back.
+  - trigger: state
+    entity_id: light.follow_me_lights_strip
+    from: ["unavailable", "unknown"]
+    not_to: ["unavailable", "unknown"]
+  - trigger: homeassistant
+    event: start
+actions:
+  - choose:
+      - conditions:
+          - condition: numeric_state
+            entity_id: sensor.my_light_sensor
+            below: 150
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: light.follow_me_lights_strip
+      - conditions:
+          - condition: numeric_state
+            entity_id: sensor.my_light_sensor
+            above: 150
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: light.follow_me_lights_strip

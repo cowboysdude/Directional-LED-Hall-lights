@@ -1,0 +1,250 @@
+# =====================================================================
+#  Follow Me Lights - HOME ASSISTANT version (ESPHome)
+#  Board: Hallway Follow-Me v1.0 (ESP32-DevKitC + LD2450 radar + 74AHCT125)
+#  Strip: WS2815 12V, 60 LEDs/m, up to 300 LEDs, on J2 (data from IO4)
+#  Radar: LD2450 on J3 (ESP RX = IO16, ESP TX = IO17)
+#
+#  The radar sits on the end wall, so the light follows you from either end.
+#  LED 0 is the end of the strip at the box.
+#
+#  Put your Wi-Fi name and password in ESPHome's secrets as wifi_ssid and
+#  wifi_password, then set the numbers below for your hall.
+# =====================================================================
+
+substitutions:
+  node_name: follow-me-lights
+  friendly: Follow Me Lights
+
+  # ---- Set these for your hall ----
+  led_count: "300"            # LEDs on your strip, 300 at most
+  max_range_mm: "4950"        # hall length plus a little. 16 ft = 4880 mm (feet x 305)
+  come_range_mm: "5200"       # walking in from the far end: react from here
+  side_left_mm: "900"         # how far to each side of the box still counts as in the hall
+  side_right_mm: "900"
+  aim_skew: "0"               # box off to one side: how far the middle of the hall drifts sideways per mm of distance. 0 = box in the middle
+
+  # ---- Fine tuning ----
+  lead_mm: "1350"             # walking in: keep the glow this far ahead of the radar, which reads late
+  pool_leds: "25"             # how far the glow reaches each side of you (25 LEDs = about 16 in)
+  hold_ms: "1200"             # stay lit this long if the radar loses you
+  mm_per_led: "16.67"         # 60 LEDs per meter
+  offset_leds: "0"            # LEDs between the end wall and the radar, usually 0
+
+  # ---- Washer or dryer behind the end of the hall? (optional) ----
+  # The radar sees through walls. While one runs, anything just sitting
+  # between these two distances is ignored. Leave alone if you don't need it.
+  washer_power_sensor: sensor.my_washer_power          # a plug that reports watts
+  dryer_vibration_sensor: sensor.my_dryer_vibration    # over 0.2 = running
+  washer_near_mm: "1300"
+  washer_far_mm: "1900"
+
+  led_pin: GPIO4              # data out to the level shifter
+  radar_rx: GPIO16            # ESP32 RX <- LD2450 TX
+  radar_tx: GPIO17            # ESP32 TX -> LD2450 RX
+
+esphome:
+  name: ${node_name}
+  friendly_name: ${friendly}
+  on_boot:
+    priority: -100
+    then:
+      - light.turn_on: { id: hall_strip, brightness: 80%, red: 100%, green: 100%, blue: 100%, effect: Follow Me }
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+api:                          # ESPHome can add an encryption key here for you
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+uart:
+  id: radar_uart
+  rx_pin: ${radar_rx}
+  tx_pin: ${radar_tx}
+  baud_rate: 256000
+
+ld2450:
+  id: radar
+  uart_id: radar_uart
+
+binary_sensor:
+  - platform: ld2450
+    ld2450_id: radar
+    has_target:
+      name: Presence
+
+sensor:
+  - { platform: homeassistant, id: washer_watts, entity_id: "${washer_power_sensor}", internal: true }
+  - { platform: homeassistant, id: dryer_shake, entity_id: "${dryer_vibration_sensor}", internal: true }
+  - platform: ld2450
+    ld2450_id: radar
+    target_count:
+      name: People Count
+    target_1:                 # "filters: []" matters: without it the light is choppy
+      x: { id: t1_x, internal: true, filters: [] }
+      y: { id: t1_y, internal: true, filters: [] }
+    target_2:
+      x: { id: t2_x, internal: true, filters: [] }
+      y: { id: t2_y, internal: true, filters: [] }
+    target_3:
+      x: { id: t3_x, internal: true, filters: [] }
+      y: { id: t3_y, internal: true, filters: [] }
+
+# Shows where the radar sees people, as sideways,distance in mm. Handy while
+# you tune. Turned off in Home Assistant until you enable it.
+text_sensor:
+  - platform: template
+    name: Setup Radar
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: 500ms
+    lambda: |-
+      char b[80]; auto r = [](float v) { return std::isnan(v) ? 0 : (int) v; };
+      snprintf(b, sizeof(b), "%d,%d;%d,%d;%d,%d", r(id(t1_x).state), r(id(t1_y).state), r(id(t2_x).state), r(id(t2_y).state), r(id(t3_x).state), r(id(t3_y).state));
+      return std::string(b);
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: hall_strip
+    name: Strip
+    pin: ${led_pin}
+    num_leds: ${led_count}
+    chipset: WS2812           # WS2815 uses the same signal timing
+    channel_colors: RGB       # if red and green are swapped, use GRB
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+    on_turn_on:
+      - light.turn_on:
+          id: hall_strip
+          effect: Follow Me
+    effects:
+      - addressable_lambda:
+          name: Follow Me
+          update_interval: 16ms
+          lambda: |-
+            // One soft pool of light per person (the LD2450 tracks up to 3)
+            const float MM_PER_LED = ${mm_per_led};
+            const float POOL       = ${pool_leds};
+            const float MAX_Y      = ${max_range_mm};
+            const float OFFSET     = ${offset_leds};
+            const float SKEW       = ${aim_skew};
+            const float COME_Y     = ${come_range_mm};
+            const float LEAD       = ${lead_mm};
+            static float pos[3] = {-1, -1, -1};   // smoothed position (mm)
+            static float lvl[3] = {0, 0, 0};      // fade level 0..1
+            static float avg[3] = {-1, -1, -1};   // slow-moving distance, to tell which way you walk
+            static uint32_t seen[3] = {0, 0, 0};  // last time each person was seen
+            static float buf[${led_count}];
+            // Walking-in tracker: one glow for whoever is closest to the box
+            static float g_avg = -1, g_mv = 0, g_low = 0, g_pos = -1, g_w = 0;
+            static uint32_t g_in = 0, g_drop = 0, g_seen = 0;
+            const uint32_t now = millis();
+            float nearest = -1;
+            // Washer or dryer: running now, or within the last minute (the drum coasts)
+            static uint32_t washer_ms = 0, band_ms[3] = {0, 0, 0};
+            static bool washer[3] = {false, false, false}, had[3] = {false, false, false};
+            if (id(washer_watts).state > 30.0f || id(dryer_shake).state > 0.2f) washer_ms = now;
+            const bool washing = washer_ms != 0 && now - washer_ms < 60000;
+            const bool inbound = g_in != 0 && now - g_in < 900;
+
+            sensor::Sensor *ys[3] = {id(t1_y), id(t2_y), id(t3_y)};
+            sensor::Sensor *xs[3] = {id(t1_x), id(t2_x), id(t3_x)};
+            const int n = it.size();
+            for (int i = 0; i < n; i++) buf[i] = 0.0f;
+
+            for (int t = 0; t < 3; t++) {
+              float y = ys[t]->state;
+              float x = xs[t]->state;
+              // Which way are they walking? Compare where they are with where they were.
+              bool real = !std::isnan(y) && !std::isnan(x) && fabsf(y) > 100.0f;
+              y = fabsf(y);
+              if (!real) avg[t] = -1;
+              else if (avg[t] < 0) avg[t] = y;
+              else avg[t] += (y - avg[t]) * 0.03f;
+              float mv = real ? y - avg[t] : 0.0f;             // minus = walking in toward the box
+              bool coming = inbound || mv < -40.0f;
+              // While the washer runs, something that first shows up at the washer's
+              // distance, or stays there 3 seconds, is the washer. Walking past still counts.
+              const bool band = real && y > ${washer_near_mm} && y < ${washer_far_mm};
+              if (!band) { band_ms[t] = 0; washer[t] = false; }
+              else {
+                if (band_ms[t] == 0) { band_ms[t] = now; washer[t] = !had[t]; }
+                if (now - band_ms[t] > 3000) washer[t] = true;
+              }
+              had[t] = real;
+              // Counts as in the hall: inside its width, and not past the far end
+              // unless they are walking in.
+              bool valid = real && !(washing && washer[t]) &&
+                           y <= (coming ? COME_Y + std::min(500.0f, std::max(0.0f, -mv) * 0.8f) : MAX_Y) &&
+                           x + SKEW * y >= -${side_left_mm} && x + SKEW * y <= ${side_right_mm};
+              if (valid) {
+                seen[t] = now;
+                if (nearest < 0 || y < nearest) nearest = y;
+                if (pos[t] < 0) pos[t] = y;
+                else pos[t] += (y - pos[t]) * 0.25f;          // glide, don't jump
+                lvl[t] = std::min(1.0f, lvl[t] + 0.08f);      // fade in  (about 0.2 s)
+              } else if (now - seen[t] > ${hold_ms}) {
+                lvl[t] = std::max(0.0f, lvl[t] - 0.02f);      // fade out (about 0.8 s)
+              }
+              if (lvl[t] <= 0.0f) { pos[t] = -1; continue; }
+
+              float c = pos[t] / MM_PER_LED - OFFSET;          // LED beside the person
+              c = std::min(c, (float) (n - 1));
+              for (int i = std::max(0, (int) (c - POOL) - 1); i <= std::min(n - 1, (int) (c + POOL) + 1); i++) {
+                float d = fabsf(i - c) / POOL;                 // 0 = center, 1 = edge
+                if (d < 1.0f) buf[i] = std::max(buf[i], (1.0f - d * d) * lvl[t] * (1.0f - g_w));
+              }
+            }
+
+            // Walking in: the radar reads late and sticks for a second or two, so
+            // keep the glow moving at walking speed, ahead of the reading.
+            if (nearest >= 0) {
+              g_seen = now;
+              if (g_avg < 0) { g_avg = nearest; g_low = nearest; g_drop = now; g_mv = 0; }
+              g_avg += (nearest - g_avg) * 0.03f;
+              g_avg = std::min(g_avg, nearest + 700.0f);
+              float mv = nearest - g_avg;
+              if (nearest < g_low - 25.0f) { g_low = nearest; g_drop = now; }
+              if (nearest > g_low + 200.0f) { g_in = 0; g_low = nearest; g_drop = now; }   // turned around
+              else if (mv < -40.0f) { g_in = now; g_mv += (std::max(mv, -450.0f) - g_mv) * 0.1f; }
+            } else if (now - g_seen > ${hold_ms}) {
+              g_avg = -1; g_in = 0;
+            }
+            if (g_in != 0 && now - g_in < 900 && g_avg >= 0) {
+              float still = now - g_drop > 150 ? (float) (now - g_drop - 150) : 0.0f;       // ms since the reading last moved
+              float coast = std::min(800.0f, still * (-g_mv / 530.0f));                     // carry on at walking speed
+              float ramp = std::min(1.0f, -g_mv / 200.0f);
+              float goal = std::max(0.0f, g_low - LEAD * ramp + g_mv - coast);
+              if (g_pos < 0 || g_w <= 0.0f) g_pos = goal;
+              else g_pos += (goal - g_pos) * 0.12f;
+              g_w = std::min(1.0f, g_w + 0.2f);
+            } else {
+              g_w = std::max(0.0f, g_w - 0.04f);
+            }
+            if (g_w > 0.0f && g_pos >= 0) {
+              float c = std::min(g_pos / MM_PER_LED - OFFSET, (float) (n - 1));
+              for (int i = std::max(0, (int) (c - POOL) - 1); i <= std::min(n - 1, (int) (c + POOL) + 1); i++) {
+                float d = fabsf(i - c) / POOL;
+                if (d < 1.0f) buf[i] = std::min(1.0f, buf[i] + (1.0f - d * d) * g_w);
+              }
+            }
+
+            // Power limit: never ask for more than about 110 lights' worth of full
+            // white (about 3 amps), so it dims a little instead of blowing the fuse.
+            float load = 0;
+            for (int i = 0; i < n; i++) load += buf[i];
+            load *= (current_color.r + current_color.g + current_color.b) / 765.0f;
+            const float cap = load > 110.0f ? 110.0f / load : 1.0f;
+            for (int i = 0; i < n; i++) {
+              const float v = buf[i] * cap;
+              it[i] = Color((uint8_t) (current_color.r * v), (uint8_t) (current_color.g * v), (uint8_t) (current_color.b * v));
+            }
