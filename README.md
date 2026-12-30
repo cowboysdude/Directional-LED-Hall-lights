@@ -156,6 +156,8 @@ The finished case is 3.1 in wide, 1.9 in deep and 6.9 in tall. One set of parts 
 | `3-clear-dot-clear-PETG` | `clear-dot` | Clear PETG | Flat, no supports |
 
 - **Using the STLs for the front:** load `front-white` and `front-black-panel` together as one object with two parts, so they stay lined up. Give each its color.
+- **Only have a one-color printer?** Print `front-one-color` instead. It's the whole front in one piece, face down, no supports. Switch to clear filament to print the dot by itself. The dot has to be clear.
+- **What I used:** I printed my case on a Creality Hi with the multiple filament option.
 - **Using the 3MF files:** they were made for Creality Print. Set color 1 to white PLA, 2 to black PLA and 3 to clear PETG before you open one.
 - Pick any colors you like, but the dot has to be clear. The front's two colors have to be the same plastic.
 - **No metallic, metal-filled or carbon-fiber filament for the front.** The radar can't see through it.
