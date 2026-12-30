@@ -124,7 +124,8 @@ All of these come from Mouser, so it's one order. Where there's no link, type th
 - 3 small zip ties, 1/8 in wide or less, and electrical tape
 - 1 ft each of red and black 18 gauge wire, for the jack and fuse
 - 4 ft of thin hookup wire, 24 to 28 gauge, for the light sensor
-- White PLA and black PLA for the case, and a little clear PETG for the light sensor's dot
+- White PLA and black PLA for the case
+- Optional: a little clear PETG for the lens (the clear dot). Recommended, to help keep dirt and dust out
 - A micro-USB **data** cable. Charge-only cables won't work
 
 ### Tools
@@ -166,13 +167,14 @@ The finished case is 3.1 in wide, 1.9 in deep and 6.9 in tall. One set of parts 
 | --- | --- | --- | --- |
 | `1-wall-base-and-bars-black-PLA` | `wall-base`, `radar-bar-short`, `light-sensor-bar-long` | Black PLA | Flat, no supports |
 | `2-front-white-and-black-PLA` | `front-white`, `front-black-panel` | White PLA with the black panel built in | Face down, no supports |
-| `3-clear-dot-clear-PETG` | `clear-dot` | Clear PETG | Flat, no supports |
+| `3-clear-dot-clear-PETG` | `clear-dot` (optional) | Clear PETG | Flat, no supports |
 
 - **Using the STLs for the front:** load `front-white` and `front-black-panel` together as one object with two parts, so they stay lined up. Give each its color.
-- **Only have a one-color printer?** Print `front-one-color` instead. It's the whole front in one piece, face down, no supports. Switch to clear filament to print the dot by itself. The dot has to be clear.
+- **The clear dot is optional.** This little lens is there for looks, and it's recommended because it helps keep dirt and dust out. The lights work without it. If you leave it out, leave the hole open, because the light sensor looks out through it.
+- **Only have a one-color printer?** Print `front-one-color` instead. It's the whole front in one piece, face down, no supports. If you want the clear dot, switch to clear filament and print it by itself.
 - **What I used:** I printed my case on a Creality Hi with the multiple filament option.
 - **Using the 3MF files:** they were made for Creality Print. Set color 1 to white PLA, 2 to black PLA and 3 to clear PETG before you open one.
-- Pick any colors you like, but the dot has to be clear. The front's two colors have to be the same plastic.
+- Pick any colors you like. If you print the dot, it has to be clear. The front's two colors have to be the same plastic.
 - **No metallic, metal-filled or carbon-fiber filament for the front.** The radar can't see through it.
 - Settings: 3 walls and 20% infill for the case, 4 walls and 60% for the bars. For the front, 0.2 mm layers for the first 1 mm, then 0.12 mm.
 - Clean the plate first. The front takes on the plate's finish.
@@ -238,14 +240,14 @@ python -m esptool --chip esp32 --baud 115200 write-flash 0x0 hallway-standalone.
 
 | Step | Picture |
 | --- | --- |
-| **1. Lay out the parts**<br>Wall base, front cover, the clear dot and the two bars: the short one holds the radar, the long one holds the light sensor. | <img src="pictures/step-01.jpg" alt="Step 1" width="380"> |
+| **1. Lay out the parts**<br>Wall base, front cover, the clear dot (optional) and the two bars: the short one holds the radar, the long one holds the light sensor. | <img src="pictures/step-01.jpg" alt="Step 1" width="380"> |
 | **2. Start three zip ties**<br>Lay the wall base flat side down. Push each tie down one slot, along the groove on the back and up the other slot. Leave all three loose. You can't reach the back once it's on the wall. | <img src="pictures/step-02.jpg" alt="Step 2" width="380"> |
 | **3. Screw the board to its posts**<br>Screw terminals toward the cable end, so the end marked ANTENNA is on your right. Bring the light sensor and its wires out to one side first. Use the four M3 x 8 screws and stop when they're snug. | <img src="pictures/step-03.jpg" alt="Step 3" width="380"> |
 | **4. Lay in the jack and fuse holder**<br>Drop the jack into the open round slot with its plug end toward the cable openings. Set the fuse holder flat beside it, with **no fuse in it**. Tighten a zip tie over each. | <img src="pictures/step-04.jpg" alt="Step 4" width="380"> |
 | **5. Wire the power**<br>**Red:** jack + to one end of the fuse holder, then its other end to +12V on J1.<br>**Black:** jack − to GND on J1.<br>Tug each wire to check it holds. | <img src="pictures/step-05.jpg" alt="Step 5" width="380"> |
 | **6. Check the power, then plug in the ESP32**<br>1. Put in the 5 amp fuse and plug in the 12V.<br>2. J1 should read about +12V. A minus sign means red and black are swapped.<br>3. J3 should read about 5V between 5V and GND.<br>4. The ESP32 socket should read about 4.7V between 5V and GND.<br>5. **Unplug the 12V.** If a number is off, stop and recheck PS1, D1 and the capacitors.<br>6. Press in the U1 chip, notch toward the antenna end, then the ESP32 with its antenna at the end marked ANTENNA. | <img src="pictures/step-06.jpg" alt="Step 6" width="380"> |
 | **7. Press the radar into the cover**<br>Lay the cover face down on a towel, air slots at the top. The radar has two spots, because it has to sit level. Use the one marked UPRIGHT, or SIDEWAYS if that's how you'll hang it. Gold patches down, with its plug at the open cable slot. Push the short bar in until both feet touch the radar board. | <img src="pictures/step-07.jpg" alt="Step 7" width="380"> |
-| **8. Press the light sensor in**<br>First push the clear dot into its round hole from inside the cover, small end first, until it's flush with the front. If it's loose, put a tiny drop of super glue on its edge. Set the cover beside the base so the wires reach. Chip toward the clear dot, wires in the open channel. Push the long bar in until it touches the sensor. If a pin is loose, put a drop of glue in its hole. | <img src="pictures/step-08.jpg" alt="Step 8" width="380"> |
+| **8. Press the light sensor in**<br>Using the clear dot? It's optional. Push it into its round hole from inside the cover, small end first, until it's flush with the front. If it's loose, put a tiny drop of super glue on its edge. Set the cover beside the base so the wires reach. Chip toward the round hole, wires in the open channel. Push the long bar in until it touches the sensor. If a pin is loose, put a drop of glue in its hole. | <img src="pictures/step-08.jpg" alt="Step 8" width="380"> |
 | **9. Put two screws in the wall**<br>Pick the spot from [Where to put it](#where-to-put-it). The easy way is the [paper screw hole template](#screw-hole-template), which also marks the lock screw for step 10.<br>Doing it by hand? Drill for anchors, one straight above the other, exactly 1.47 in apart. The bottom of the case ends up about 4 1/2 in below the lower screw. Leave the #6 heads out 1/8 in.<br>**Hanging it sideways?** Put them side by side and level instead. The top of the case goes to your left and the cables come out on the right. | <img src="pictures/step-09.jpg" alt="Step 9" width="380"> |
 | **10. Hang the base**<br>Have someone hold the cover close by so it doesn't pull on the sensor wires. Put the keyholes over the screws and slide the base down. Level it, then drive the #6 flat-head screw through the open hole near the edge so it can't lift off. | <img src="pictures/step-10.jpg" alt="Step 10" width="380"> |
 | **11. Connect the strip wires**<br>[Run the strip](#run-the-strip) first. **12V still unplugged.** Lay the four wires in the wide open slot and match them to J2 by name. From the right they are GND, BI, DI, +12V. Tighten the last zip tie over them. | <img src="pictures/step-11.jpg" alt="Step 11" width="380"> |
@@ -363,7 +365,7 @@ Same board, radar, strip and case, with a different program. You control it from
 
 > This is the program that runs in the author's own hall, with the private and house-specific parts taken out. The cleaned-up copy builds, but this exact copy hasn't been run on a board. Expect to tune the numbers for your hall.
 
-1. Build the board and case the same way as above. Leave out the light sensor, because this program doesn't use it. Still push in the clear dot to fill the hole.
+1. Build the board and case the same way as above. Leave out the light sensor, because this program doesn't use it. The clear dot is still recommended, to help keep dust out of the hole.
 2. In ESPHome, make sure your secrets have `wifi_ssid` and `wifi_password`.
 3. Create a new device and replace its program with [follow-me-lights-ha.yaml](home-assistant/follow-me-lights-ha.yaml). If ESPHome made an encryption key for the device, keep it under `api:`.
 4. Change the numbers in **Set these for your hall** at the top: how many lights, and how long and wide the hall is.
