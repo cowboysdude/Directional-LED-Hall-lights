@@ -51,6 +51,7 @@ esphome:
   on_boot:
     priority: -100
     then:
+      - globals.set: { id: started, value: "true" }
       - light.turn_on:          # comes back the way you left it
           id: hall_strip
           brightness: !lambda "return id(brightness).state / 100.0f;"
@@ -99,6 +100,10 @@ binary_sensor:
     ld2450_id: radar
     has_target:
       name: Presence
+
+# Keeps the saved brightness and color from being overwritten while it starts up.
+globals:
+  - { id: started, type: bool, initial_value: "false" }
 
 # The sliders and switch on the mirror. Distances are inches.
 number:
@@ -214,6 +219,7 @@ light:
     default_transition_length: 0s
     on_state:                 # changed in Home Assistant? Tell the mirror
       - lambda: |-
+          if (!id(started)) return;
           const auto &v = id(hall_strip).remote_values;
           const float b = roundf(v.get_brightness() * 100);
           const float c = (float) (((uint32_t) roundf(v.get_red() * 255) << 16) | ((uint32_t) roundf(v.get_green() * 255) << 8) | (uint32_t) roundf(v.get_blue() * 255));
