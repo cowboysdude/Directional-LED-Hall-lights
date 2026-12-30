@@ -32,18 +32,20 @@ Walk down a dark hall and a soft pool of light follows you along the baseboard. 
 6. [Wire the light sensor](#wire-the-light-sensor)
 7. [Load the program](#load-the-program)
 8. [Put it together](#put-it-together)
-9. [Where to put it](#where-to-put-it)
-10. [Run the strip](#run-the-strip)
-11. [Set it up from your phone](#set-it-up-from-your-phone)
-12. [Get it working right](#get-it-working-right)
-13. [Limits and known issues](#limits-and-known-issues)
-14. [If something isn't right](#if-something-isnt-right)
+9. [Screw hole template](#screw-hole-template)
+10. [Where to put it](#where-to-put-it)
+11. [Run the strip](#run-the-strip)
+12. [Set it up from your phone](#set-it-up-from-your-phone)
+13. [Get it working right](#get-it-working-right)
+14. [Limits and known issues](#limits-and-known-issues)
+15. [If something isn't right](#if-something-isnt-right)
 
 ## What's in this repo
 
 | Folder | What's in it |
 | --- | --- |
 | [Follow-Me-Lights-Build-Guide.pdf](Follow-Me-Lights-Build-Guide.pdf) | This whole guide, ready to print |
+| [screw-hole-template.png](screw-hole-template.png) | Full-size paper template for the wall screws, upright and sideways ([PDF](screw-hole-template.pdf)) |
 | [print-files](print-files) | The case, as STL and as ready-to-slice 3MF projects |
 | [circuit-board](circuit-board) | Gerber files to order the board, the KiCad board file, and the parts map |
 | [program](program) | `.factory.bin` for the first load, `.ota.bin` for later updates |
@@ -228,12 +230,22 @@ python -m esptool --chip esp32 --baud 115200 write-flash 0x0 hallway-standalone.
 | **6. Check the power, then plug in the ESP32**<br>1. Put in the 5 amp fuse and plug in the 12V.<br>2. J1 should read about +12V. A minus sign means red and black are swapped.<br>3. J3 should read about 5V between 5V and GND.<br>4. The ESP32 socket should read about 4.7V between 5V and GND.<br>5. **Unplug the 12V.** If a number is off, stop and recheck PS1, D1 and the capacitors.<br>6. Press in the U1 chip, notch toward the antenna end, then the ESP32 with its antenna at the end marked ANTENNA. | <img src="pictures/step-06.jpg" alt="Step 6" width="380"> |
 | **7. Press the radar into the cover**<br>Lay the cover face down on a towel, air slots at the top. The radar has two spots, because it has to sit level. Use the one marked UPRIGHT, or SIDEWAYS if that's how you'll hang it. Gold patches down, with its plug at the open cable slot. Push the short bar in until both feet touch the radar board. | <img src="pictures/step-07.jpg" alt="Step 7" width="380"> |
 | **8. Press the light sensor in**<br>First push the clear dot into its round hole from inside the cover, small end first, until it's flush with the front. If it's loose, put a tiny drop of super glue on its edge. Set the cover beside the base so the wires reach. Chip toward the clear dot, wires in the open channel. Push the long bar in until it touches the sensor. If a pin is loose, put a drop of glue in its hole. | <img src="pictures/step-08.jpg" alt="Step 8" width="380"> |
-| **9. Put two screws in the wall**<br>Pick the spot from [Where to put it](#where-to-put-it). Drill for anchors, one straight above the other, exactly 1.47 in apart. The bottom of the case ends up about 4 1/2 in below the lower screw. Leave the #6 heads out 1/8 in.<br>**Hanging it sideways?** Put them side by side and level instead. The top of the case goes to your left and the cables come out on the right. | <img src="pictures/step-09.jpg" alt="Step 9" width="380"> |
+| **9. Put two screws in the wall**<br>Pick the spot from [Where to put it](#where-to-put-it). The easy way is the [paper screw hole template](#screw-hole-template), which also marks the lock screw for step 10.<br>Doing it by hand? Drill for anchors, one straight above the other, exactly 1.47 in apart. The bottom of the case ends up about 4 1/2 in below the lower screw. Leave the #6 heads out 1/8 in.<br>**Hanging it sideways?** Put them side by side and level instead. The top of the case goes to your left and the cables come out on the right. | <img src="pictures/step-09.jpg" alt="Step 9" width="380"> |
 | **10. Hang the base**<br>Have someone hold the cover close by so it doesn't pull on the sensor wires. Put the keyholes over the screws and slide the base down. Level it, then drive the #6 flat-head screw through the open hole near the edge so it can't lift off. | <img src="pictures/step-10.jpg" alt="Step 10" width="380"> |
 | **11. Connect the strip wires**<br>[Run the strip](#run-the-strip) first. **12V still unplugged.** Lay the four wires in the wide open slot and match them to J2 by name. From the right they are GND, BI, DI, +12V. Tighten the last zip tie over them. | <img src="pictures/step-11.jpg" alt="Step 11" width="380"> |
 | **12. Plug in the radar and test it**<br>Push the radar cable onto J3, matching 5V, GND, TX, RX by name. Plug in the 12V and see that the strip follows you. Then pull the plug out of the wall outlet and leave the other end in the jack. | <img src="pictures/step-12.jpg" alt="Step 12" width="380"> |
 | **13. Hook the cover on**<br>Tilt the top in and drop its two hooks into the slots in the base. Tuck the loose wires into the space below the board. Swing the bottom in with the cables in their openings. It should close without force. If it won't, a wire is pinched. | <img src="pictures/step-13.jpg" alt="Step 13" width="380"> |
 | **14. Lock it from underneath**<br>One M3 x 10 flat-head screw, up through the bottom edge. Stop when it's snug, then plug the 12V back in. | <img src="pictures/step-14.jpg" alt="Step 14" width="380"> |
+
+## Screw hole template
+
+[![Screw hole template for upright and sideways](screw-hole-template.png)](screw-hole-template.png)
+
+Print [screw-hole-template.pdf](screw-hole-template.pdf) or [screw-hole-template.png](screw-hole-template.png) on letter paper, landscape, at **100% or Actual size**, not Fit to page. The PDF is the surest way to get the right size.
+
+**Check the printed ruler with a tape measure before you drill.** It has to be exactly 5 in.
+
+Cut out the shape you want, tape it to the wall, level the dashed line and mark the three X's. Screws 1 and 2 hold the case. Screw 3 locks it in place.
 
 ## Where to put it
 
